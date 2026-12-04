@@ -1,5 +1,10 @@
 const combinationStones = [
-    { name: "Muğla Beyazı", tabletop: "images/tabletops/tabletop-01-clean.png", texture: "images/marbles/mugla-beyazi.jpg" },
+    {
+        name: "Muğla Beyazı",
+        tabletop: "images/tabletops/tabletop-01-clean.png",
+        previewImage: "images/tabletops/tabletop-01-clean-preview.webp",
+        texture: "images/marbles/mugla-beyazi.jpg"
+    },
     { name: "Silvia Beige", tabletop: "images/tabletops/tabletop-silvia-beige.png", texture: "images/tabletops/tabletop-silvia-beige.png", swatchFromTabletop: true },
     { name: "Golden Mist", tabletop: "images/tabletops/tabletop-golden-mist.png", texture: "images/tabletops/tabletop-golden-mist.png", swatchFromTabletop: true },
     { name: "Aurelia Gold", tabletop: "images/tabletops/tabletop-06-clean.png", texture: "images/tabletops/tabletop-06-clean.png", swatchFromTabletop: true },
@@ -32,7 +37,12 @@ const combinationStones = [
 ];
 
 const combinationLegs = [
-    { name: "Yuvarlak Taban", image: "images/table-legs/cafe-leg-01-clean.png", surcharge: 0 },
+    {
+        name: "Yuvarlak Taban",
+        image: "images/table-legs/cafe-leg-01-clean.png",
+        previewImage: "images/table-legs/cafe-leg-01-clean-preview.webp",
+        surcharge: 0
+    },
     { name: "Kare Taban", image: "images/table-legs/cafe-leg-02-clean.png", surcharge: 0 },
     { name: "Aslan Döküm Taban", image: "images/table-legs/cafe-leg-13-clean.png", surcharge: 0 },
     { name: "Kademeli Yuvarlak", image: "images/table-legs/cafe-leg-03-angle-v2.png", surcharge: 750 },
@@ -51,7 +61,7 @@ const combinationLegs = [
 const combinationEnvironments = [
     {
         name: "Şehir Kafesi",
-        image: "images/environments/environment-studio.png?v=4",
+        image: "images/environments/environment-studio-preview.webp",
         description: "Aydınlık, yalın ve gün ışıklı şehir kafesi.",
         mode: "street-cafe"
     },
@@ -506,7 +516,7 @@ function renderStone() {
     const isPorcelain = stone.material === "Porselen";
     const renderSequence = ++stoneRenderSequence;
     comboTabletopImage.classList.add("is-changing");
-    comboTabletopImage.src = stone.tabletop;
+    comboTabletopImage.src = stone.previewImage || stone.tabletop;
     comboTabletopImage.alt = `${stone.name} ${isPorcelain ? "porselen" : "mermer"} tabla`;
 
     if (isPorcelain) {
@@ -540,9 +550,9 @@ function renderLeg() {
     comboLegImage.classList.toggle("leg-trumpet-large", leg.previewClass === "leg-trumpet-large");
     comboLegImage.classList.toggle("leg-x-large", leg.previewClass === "leg-x-large");
     comboLegImage.classList.toggle("leg-round-stainless-short", leg.previewClass === "leg-round-stainless-short");
-    comboLegImage.src = leg.image;
+    comboLegImage.src = leg.previewImage || leg.image;
     comboLegImage.alt = `${leg.name} kafe masa ayağı`;
-    legMiniatureImage.src = leg.image;
+    legMiniatureImage.src = comboLegImage.src;
     document.getElementById("legName").textContent = leg.name;
     document.getElementById("selectedLeg").textContent = leg.name;
     document.getElementById("legCount").textContent = `${currentLegIndex + 1} / ${combinationLegs.length}`;

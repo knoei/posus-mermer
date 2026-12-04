@@ -17,6 +17,7 @@
     <meta name="twitter:title" content="Kendi Masanı Oluştur | Posel Madencilik">
     <meta name="twitter:description" content="Taş, ölçü, şekil ve ayak seçeneklerini bir araya getirerek masanızı tasarlayın.">
     <link rel="icon" type="image/png" href="images/posel-favicon.png">
+    <link rel="preload" as="image" href="images/environments/environment-studio-preview.webp" fetchpriority="high">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="mini-cart.css">
     <link rel="stylesheet" href="kombinasyon.css?v=preview-controls-1">
@@ -59,11 +60,11 @@
                     <small>Seçimleriniz sahneye anında uygulanır</small>
                 </div>
                 <div class="preview-stage">
-                    <div class="environment-backdrop" id="environmentBackdrop" aria-hidden="true"></div>
+                    <div class="environment-backdrop" id="environmentBackdrop" style="background-image:url('images/environments/environment-studio-preview.webp')" aria-hidden="true"></div>
                     <div class="table-size-badge" id="tableSizeBadge" aria-label="Tabla çapı 60 santimetre"><span>Ø</span> <b id="tableSizeBadgeValue">60 cm</b></div>
-                    <img class="combo-tabletop-image" id="comboTabletopImage" src="images/tabletops/tabletop-01-clean.png" alt="Muğla Beyazı mermer tabla">
+                    <img class="combo-tabletop-image" id="comboTabletopImage" src="images/tabletops/tabletop-01-clean-preview.webp" alt="Muğla Beyazı mermer tabla">
                     <div class="table-junction-shadow" aria-hidden="true"></div>
-                    <img class="combo-leg-image" id="comboLegImage" src="images/table-legs/cafe-leg-01-clean.png" alt="Yuvarlak taban siyah kafe masa ayağı">
+                    <img class="combo-leg-image" id="comboLegImage" src="images/table-legs/cafe-leg-01-clean-preview.webp" alt="Yuvarlak taban siyah kafe masa ayağı">
                     <div class="preview-control preview-control--environment" role="group" aria-label="Ortam">
                         <button class="preview-arrow" type="button" data-preview-control="environment" data-direction="-1" aria-label="Önceki ortam"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
                         <span aria-hidden="true">Ortam</span>
@@ -102,7 +103,7 @@
                     <div class="carousel-row">
                         <button class="carousel-arrow" id="legPrev" type="button" aria-label="Önceki masa ayağı"><i class="fa-solid fa-chevron-left"></i></button>
                         <div class="carousel-card">
-                            <div class="leg-miniature"><img id="legMiniatureImage" src="images/table-legs/cafe-leg-01-clean.png" alt=""></div>
+                            <div class="leg-miniature"><img id="legMiniatureImage" src="images/table-legs/cafe-leg-01-clean-preview.webp" alt=""></div>
                             <div><strong id="legName">Yuvarlak Taban</strong><span id="legCount">1 / 14</span></div>
                         </div>
                         <button class="carousel-arrow" id="legNext" type="button" aria-label="Sonraki masa ayağı"><i class="fa-solid fa-chevron-right"></i></button>
@@ -174,6 +175,6 @@
     <script src="js/site-search.js"></script>
     <script src="js/cart-popover.js"></script>
     <script src="js/tables.js"></script>
-    <script src="js/kombinasyon.js?v=preview-controls-1"></script>
+    <script src="js/kombinasyon.js?v=preview-images-1"></script>
 </body>
 </html>
