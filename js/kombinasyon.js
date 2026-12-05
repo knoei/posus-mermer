@@ -2,7 +2,6 @@ const combinationStones = [
     {
         name: "Muğla Beyazı",
         tabletop: "images/tabletops/tabletop-01-clean.png",
-        previewImage: "images/tabletops/tabletop-01-clean-preview.webp",
         texture: "images/marbles/mugla-beyazi.jpg"
     },
     { name: "Silvia Beige", tabletop: "images/tabletops/tabletop-silvia-beige.png", texture: "images/tabletops/tabletop-silvia-beige.png", swatchFromTabletop: true },
@@ -436,106 +435,39 @@ async function addCombinationToCart() {
     combinationAddToCart.disabled = false;
 }
 
-const porcelainPreviewCache = new Map();
-let lustreBoundsPromise;
-let stoneRenderSequence = 0;
+const prefetchedStonePreviews = new Set();
 
-function readOpaqueBounds(image) {
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth || image.width;
-    canvas.height = image.naturalHeight || image.height;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    let minX = canvas.width;
-    let minY = canvas.height;
-    let maxX = -1;
-    let maxY = -1;
-
-    for (let y = 0; y < canvas.height; y += 1) {
-        const rowOffset = y * canvas.width * 4;
-        for (let x = 0; x < canvas.width; x += 1) {
-            if (pixels[rowOffset + x * 4 + 3] > 8) {
-                minX = Math.min(minX, x);
-                minY = Math.min(minY, y);
-                maxX = Math.max(maxX, x);
-                maxY = Math.max(maxY, y);
-            }
-        }
-    }
-
-    return {
-        x: minX,
-        y: minY,
-        width: Math.max(1, maxX - minX + 1),
-        height: Math.max(1, maxY - minY + 1)
-    };
+function getStonePreviewImage(stone) {
+    return stone.tabletop.replace(/\.png$/, "-preview.webp");
 }
 
-function getLustreBounds() {
-    if (!lustreBoundsPromise) {
-        lustreBoundsPromise = loadCombinationImage("images/tabletops/porcelain/tabletop-lustre.png")
-            .then(image => readOpaqueBounds(image));
-    }
-    return lustreBoundsPromise;
+function getAdjacentStoneIndex(direction) {
+    return (currentStoneIndex + direction + combinationStones.length) % combinationStones.length;
 }
 
-async function getNormalizedPorcelainPreview(source) {
-    if (source.endsWith("tabletop-lustre.png")) return source;
-    if (porcelainPreviewCache.has(source)) return porcelainPreviewCache.get(source);
+function prefetchAdjacentStonePreviews() {
+    for (const direction of [1, -1]) {
+        const stone = combinationStones[getAdjacentStoneIndex(direction)];
+        const source = getStonePreviewImage(stone);
+        if (prefetchedStonePreviews.has(source)) continue;
 
-    const previewPromise = Promise.all([
-        loadCombinationImage(source),
-        getLustreBounds()
-    ]).then(([image, targetBounds]) => {
-        const sourceBounds = readOpaqueBounds(image);
-        const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth || image.width;
-        canvas.height = image.naturalHeight || image.height;
-        const context = canvas.getContext("2d");
-        context.drawImage(
-            image,
-            sourceBounds.x,
-            sourceBounds.y,
-            sourceBounds.width,
-            sourceBounds.height,
-            targetBounds.x,
-            targetBounds.y,
-            targetBounds.width,
-            targetBounds.height
-        );
-        return canvas.toDataURL("image/png");
-    });
-
-    porcelainPreviewCache.set(source, previewPromise);
-    return previewPromise;
+        prefetchedStonePreviews.add(source);
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.addEventListener("error", () => prefetchedStonePreviews.delete(source), { once: true });
+        image.src = source;
+    }
 }
 
 function renderStone() {
     const stone = combinationStones[currentStoneIndex];
     const isPorcelain = stone.material === "Porselen";
-    const renderSequence = ++stoneRenderSequence;
-    comboTabletopImage.classList.add("is-changing");
-    comboTabletopImage.src = stone.previewImage || stone.tabletop;
+    const preview = getStonePreviewImage(stone);
+    comboTabletopImage.src = preview;
     comboTabletopImage.alt = `${stone.name} ${isPorcelain ? "porselen" : "mermer"} tabla`;
 
-    if (isPorcelain) {
-        getNormalizedPorcelainPreview(stone.tabletop)
-            .then(source => {
-                if (renderSequence !== stoneRenderSequence) return;
-                comboTabletopImage.src = source;
-                requestAnimationFrame(() => comboTabletopImage.classList.remove("is-changing"));
-            })
-            .catch(() => {
-                if (renderSequence === stoneRenderSequence) {
-                    requestAnimationFrame(() => comboTabletopImage.classList.remove("is-changing"));
-                }
-            });
-    } else {
-        requestAnimationFrame(() => comboTabletopImage.classList.remove("is-changing"));
-    }
-
-    stoneSwatch.style.backgroundImage = `url("${stone.texture}")`;
+    const swatch = stone.swatchFromTabletop ? preview : stone.texture.replace(/\.png$/, "-swatch.webp");
+    stoneSwatch.style.backgroundImage = `url("${swatch}")`;
     stoneSwatch.style.backgroundSize = stone.swatchFromTabletop ? "auto 250%" : "cover";
     stoneSwatch.style.backgroundPosition = stone.swatchFromTabletop ? "50% 40%" : "center";
     document.getElementById("stoneName").textContent = stone.name;
@@ -573,7 +505,7 @@ function renderEnvironment() {
 }
 
 function moveStone(direction) {
-    currentStoneIndex = (currentStoneIndex + direction + combinationStones.length) % combinationStones.length;
+    currentStoneIndex = getAdjacentStoneIndex(direction);
     renderStone();
 }
 
@@ -614,6 +546,10 @@ previewButtons.forEach(button => {
 combinationSize.addEventListener("change", updatePurchase);
 combinationQuantity.addEventListener("input", updatePurchase);
 combinationAddToCart.addEventListener("click", addCombinationToCart);
+comboTabletopImage.addEventListener("load", () => {
+    if (document.readyState === "complete") prefetchAdjacentStonePreviews();
+});
+window.addEventListener("load", prefetchAdjacentStonePreviews, { once: true });
 renderStone();
 renderLeg();
 renderEnvironment();
