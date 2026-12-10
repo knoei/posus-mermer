@@ -307,6 +307,8 @@ function enforceLegCompatibility() {
     return true;
 }
 
+let isAddingCombination = false;
+
 function updatePurchase() {
     if (enforceLegCompatibility()) {
         renderLeg();
@@ -346,15 +348,20 @@ function updatePurchase() {
     combinationTotalPrice.textContent = hasPrice
         ? formatPrice(Number(unitPrice) * quantity)
         : "—";
-    combinationAddToCart.disabled = !hasPrice;
-    purchaseMessage.textContent = !hasPrice && product?.pricePending
-        ? "Porselen tablalar için fiyat ve ölçü bilgisi almak üzere bizimle iletişime geçin."
-        : "";
+    combinationAddToCart.disabled = isAddingCombination || !hasPrice;
+    if (!isAddingCombination) {
+        purchaseMessage.textContent = !hasPrice && product?.pricePending
+            ? "Porselen tablalar için fiyat ve ölçü bilgisi almak üzere bizimle iletişime geçin."
+            : "";
+    }
 }
 
 async function addCombinationToCart() {
+    if (isAddingCombination) return;
+
     const stone = combinationStones[currentStoneIndex];
-    const leg = combinationLegs[currentLegIndex];
+    const legIndex = currentLegIndex;
+    const leg = combinationLegs[legIndex];
     const product = getSelectedTableProduct();
     const selectedSize = combinationSize.value;
     const quantity = Number(combinationQuantity.value);
@@ -373,66 +380,75 @@ async function addCombinationToCart() {
         return;
     }
 
+    isAddingCombination = true;
     combinationAddToCart.disabled = true;
     purchaseMessage.textContent = "Kombinasyon görseli hazırlanıyor…";
 
-    let combinationImage = product.image;
-
+    let message;
     try {
-        combinationImage = await createCombinationCartImage(stone, leg, selectedSize);
+        let combinationImage = product.image;
+
+        try {
+            combinationImage = await createCombinationCartImage(stone, leg, selectedSize);
+        } catch {
+            combinationImage = product.image;
+        }
+
+        const cart = getCart();
+        const combinationId = `combo-${product.id}-${legIndex}`;
+        const existingItem = cart.find(item =>
+            item.id === combinationId && item.size === selectedSize
+        );
+
+        if (existingItem) {
+            existingItem.quantity += quantity;
+            existingItem.price = Number(unitPrice);
+            existingItem.unitPrice = Number(unitPrice);
+            existingItem.basePrice = Number(basePrice);
+            existingItem.name = `${stone.name} Kafe Masası`;
+            existingItem.image = combinationImage;
+            existingItem.material = product.material;
+            existingItem.leg = leg.name;
+            existingItem.legImage = leg.image;
+            existingItem.tabletopImage = stone.tabletop;
+            existingItem.legSurcharge = legSurcharge;
+            delete existingItem.retailLegSurcharge;
+            delete existingItem.wholesaleLegSurcharge;
+            delete existingItem.retailUnitPrice;
+            delete existingItem.wholesaleUnitPrice;
+            delete existingItem.priceTier;
+        } else {
+            cart.push({
+                id: combinationId,
+                tableId: product.id,
+                name: `${stone.name} Kafe Masası`,
+                image: combinationImage,
+                material: product.material,
+                size: selectedSize,
+                leg: leg.name,
+                legImage: leg.image,
+                tabletopImage: stone.tabletop,
+                basePrice: Number(basePrice),
+                legSurcharge,
+                unitPrice: Number(unitPrice),
+                quantity,
+                price: Number(unitPrice)
+            });
+        }
+
+        localStorage.setItem("posusCart", JSON.stringify(cart));
+        window.dispatchEvent(new CustomEvent("posusCartUpdated", {
+            detail: { source: "combination-page" }
+        }));
+        combinationGoToCart.classList.remove("is-hidden");
+        message = "Kombinasyon sepetinize eklendi.";
     } catch {
-        combinationImage = product.image;
+        message = "Kombinasyon sepete eklenemedi. Lütfen tekrar deneyin.";
+    } finally {
+        isAddingCombination = false;
+        updatePurchase();
+        purchaseMessage.textContent = message;
     }
-
-    const cart = getCart();
-    const combinationId = `combo-${product.id}-${currentLegIndex}`;
-    const existingItem = cart.find(item =>
-        item.id === combinationId && item.size === selectedSize
-    );
-
-    if (existingItem) {
-        existingItem.quantity += quantity;
-        existingItem.price = Number(unitPrice);
-        existingItem.unitPrice = Number(unitPrice);
-        existingItem.basePrice = Number(basePrice);
-        existingItem.name = `${stone.name} Kafe Masası`;
-        existingItem.image = combinationImage;
-        existingItem.material = product.material;
-        existingItem.leg = leg.name;
-        existingItem.legImage = leg.image;
-        existingItem.tabletopImage = stone.tabletop;
-        existingItem.legSurcharge = legSurcharge;
-        delete existingItem.retailLegSurcharge;
-        delete existingItem.wholesaleLegSurcharge;
-        delete existingItem.retailUnitPrice;
-        delete existingItem.wholesaleUnitPrice;
-        delete existingItem.priceTier;
-    } else {
-        cart.push({
-            id: combinationId,
-            tableId: product.id,
-            name: `${stone.name} Kafe Masası`,
-            image: combinationImage,
-            material: product.material,
-            size: selectedSize,
-            leg: leg.name,
-            legImage: leg.image,
-            tabletopImage: stone.tabletop,
-            basePrice: Number(basePrice),
-            legSurcharge,
-            unitPrice: Number(unitPrice),
-            quantity,
-            price: Number(unitPrice)
-        });
-    }
-
-    localStorage.setItem("posusCart", JSON.stringify(cart));
-    window.dispatchEvent(new CustomEvent("posusCartUpdated", {
-        detail: { source: "combination-page" }
-    }));
-    combinationGoToCart.classList.remove("is-hidden");
-    purchaseMessage.textContent = "Kombinasyon sepetinize eklendi.";
-    combinationAddToCart.disabled = false;
 }
 
 const prefetchedStonePreviews = new Set();
